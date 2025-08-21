@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚡ Clicker Game</title>
+  <style>
+    body {
+      text-align: center;
+      font-family: Arial, sans-serif;
+      background: #222;
+      color: white;
+      margin: 0;
+      padding: 0;
+    }
+
+    h1 {
+      margin-top: 20px;
+      color: gold;
+    }
+
+    #stats {
+      font-size: 18px;
+      margin-top: 15px;
+    }
+
+    #score, #prestigePoints {
+      font-size: 28px;
+      margin: 10px;
+    }
+
+    #clickBtn {
+      margin: 20px;
+      padding: 40px 80px;
+      font-size: 28px;
+      font-weight: bold;
+      border: none;
+      border-radius: 15px;
+      background: #1abc9c;
+      color: white;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    #clickBtn:hover {
+      transform: scale(1.1);
+      background: #16a085;
+    }
+
+    #upgradeSection, #prestigeShop {
+      margin-top: 30px;
+    }
+
+    .upgrade {
+      background: #444;
+      border: 2px solid #888;
+      color: white;
+      padding: 12px;
+      margin: 8px;
+      cursor: pointer;
+      display: block;
+      width: 360px;
+      margin-left: auto;
+      margin-right: auto;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+
+    .upgrade.affordable {
+      background: #2ecc71;
+      border-color: #27ae60;
+    }
+
+    #prestigeBtn {
+      background: gold;
+      color: black;
+      font-weight: bold;
+      padding: 14px 30px;
+      border-radius: 10px;
+      display: none;
+      margin-top: 25px;
+    }
+
+    h2 {
+      color: lightgreen;
+    }
+
+    #leaderboard {
+      margin-top: 40px;
+      padding: 20px;
+      background: #333;
+      border-radius: 10px;
+      width: 400px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    #leaderboard h2 {
+      color: #f1c40f;
+    }
+
+    ol {
+      text-align: left;
+      margin: 0 auto;
+      max-width: 250px;
+    }
+  </style>
+</head>
+<body>
+  <h1>⚡ Clicker Game ⚡</h1>
+  <p>Click, upgrade, prestige, and climb the leaderboard!</p>
+
+  <div id="score">Score: 0</div>
+  <div id="prestigePoints">Prestige Points: 0 (Multiplier: x1)</div>
+
+  <div id="stats">
+    <p>Click Power: <span id="statClickPower">1</span></p>
+    <p>Auto Clicks/sec: <span id="statAuto">0</span></p>
+    <p>Total CPS (Clicks Per Second): <span id="statCPS">0</span></p>
+  </div>
+
+  <button id="clickBtn" onclick="addPoint()">CLICK ME!</button>
+
+  <div id="upgradeSection">
+    <h2>Upgrades</h2>
+    <button id="upgrade1" class="upgrade" onclick="buyUpgrade(1)">🖱 +1 Click Power (Cost: 50)</button>
+    <button id="upgrade2" class="upgrade" onclick="buyUpgrade(2)">⚡ Auto Clicker +1/sec (Cost: 100)</button>
+    <button id="upgrade3" class="upgrade" onclick="buyUpgrade(3)">🔥 Super Clicker +10/click (Cost: 500)</button>
+    <button id="upgrade4" class="upgrade" onclick="buyUpgrade(4)">🚀 Mega Auto Clicker +20/sec (Cost: 1000)</button>
+    <button id="upgrade5" class="upgrade" onclick="buyUpgrade(5)">🌟 Golden Clicks x10 (30s) (Cost: 2000)</button>
+    <button id="upgrade6" class="upgrade" onclick="buyUpgrade(6)">💎 Ultra Clicker +100/click (Cost: 10000)</button>
+    <button id="upgrade7" class="upgrade" onclick="buyUpgrade(7)">⚙️ Hyper Auto +200/sec (Cost: 20000)</button>
+  </div>
+
+  <button id="prestigeBtn" onclick="prestige()">🏆 Prestige! Reset & Gain Bonus</button>
+
+  <div id="prestigeShop">
+    <h2>Prestige Shop</h2>
+    <button id="pUpgrade1" class="upgrade" onclick="buyPrestigeUpgrade(1)">✨ Permanent +1 Click Power (Cost: 5 PP)</button>
+    <button id="pUpgrade2" class="upgrade" onclick="buyPrestigeUpgrade(2)">⚡ Permanent +1 Auto Click/sec (Cost: 10 PP)</button>
+    <button id="pUpgrade3" class="upgrade" onclick="buyPrestigeUpgrade(3)">💰 Upgrades 20% Cheaper (Cost: 20 PP)</button>
+    <button id="pUpgrade4" class="upgrade" onclick="buyPrestigeUpgrade(4)">🌟 Golden Clicks Last 60s (Cost: 15 PP)</button>
+  </div>
+
+  <div id="leaderboard">
+    <h2>Leaderboard (Local)</h2>
+    <ol id="leaderboardList"></ol>
+  </div>
+
+  <script>
+    let score = 0;
+    let clickPower = 1;
+    let autoClick = 0;
+    let goldenActive = false;
+
+    // Prestige
+    let prestigePoints = 0;
+    let multiplier = 1;
+    const prestigeRequirement = 1000000000; // 1 billion
+
+    // Prestige Shop permanent boosts
+    let prestigeBoosts = {
+      clickBoost: 0,
+      autoBoost: 0,
+      cheaper: false,
+      goldenLonger: false
+    };
+
+    // Upgrade costs
+    let costUpgrade = {
+      1: 50,
+      2: 100,
+      3: 500,
+      4: 1000,
+      5: 2000,
+      6: 10000,
+      7: 20000
+    };
+
+    function addPoint() {
+      let points = goldenActive ? clickPower * 10 : clickPower;
+      score += points * multiplier;
+      updateAll();
+      checkPrestige();
+    }
+
+    function updateAll() {
+      document.getElementById("score").innerText = "Score: " + score;
+      document.getElementById("prestigePoints").innerText =
+        "Prestige Points: " + prestigePoints + " (Multiplier: x" + multiplier + ")";
+      document.getElementById("statClickPower").innerText = clickPower;
+      document.getElementById("statAuto").innerText = autoClick + prestigeBoosts.autoBoost;
+      document.getElementById("statCPS").innerText = (autoClick + prestigeBoosts.autoBoost) * multiplier;
+
+      // Button text updates
+      document.getElementById("upgrade1").innerText = "🖱 +1 Click Power (Cost: " + costUpgrade[1] + ")";
+      document.getElementById("upgrade2").innerText = "⚡ Auto Clicker +1/sec (Cost: " + costUpgrade[2] + ")";
+      document.getElementById("upgrade3").innerText = "🔥 Super Clicker +10/click (Cost: " + costUpgrade[3] + ")";
+      document.getElementById("upgrade4").innerText = "🚀 Mega Auto Clicker +20/sec (Cost: " + costUpgrade[4] + ")";
+      document.getElementById("upgrade5").innerText = "🌟 Golden Clicks x10 (" + (prestigeBoosts.goldenLonger ? "60s" : "30s") + ") (Cost: " + costUpgrade[5] + ")";
+      document.getElementById("upgrade6").innerText = "💎 Ultra Clicker +100/click (Cost: " + costUpgrade[6] + ")";
+      document.getElementById("upgrade7").innerText = "⚙️ Hyper Auto +200/sec (Cost: " + costUpgrade[7] + ")";
+
+      // Highlight affordable upgrades
+      for (let i = 1; i <= 7; i++) {
+        let btn = document.getElementById("upgrade" + i);
+        if (score >= costUpgrade[i]) {
+          btn.classList.add("affordable");
+        } else {
+          btn.classList.remove("affordable");
+        }
+      }
+
+      updateLeaderboard();
+    }
+
+    function applyDiscount(cost) {
+      return prestigeBoosts.cheaper ? Math.floor(cost * 0.8) : cost;
+    }
+
+    function buyUpgrade(id) {
+      let cost = applyDiscount(costUpgrade[id]);
+      if (score >= cost) {
+        score -= cost;
+        if (id === 1) clickPower += 1;
+        if (id === 2) autoClick += 1;
+        if (id === 3) clickPower += 10;
+        if (id === 4) autoClick += 20;
+        if (id === 5) {
+          if (!goldenActive) {
+            goldenActive = true;
+            let duration = prestigeBoosts.goldenLonger ? 60000 : 30000;
+            setTimeout(() => goldenActive = false, duration);
+          }
+        }
+        if (id === 6) clickPower += 100;
+        if (id === 7) autoClick += 200;
+
+        costUpgrade[id] = Math.floor(costUpgrade[id] * 1.2);
+        updateAll();
+      }
+    }
+
+    setInterval(() => {
+      score += (autoClick + prestigeBoosts.autoBoost) * multiplier;
+      updateAll();
+      checkPrestige();
+    }, 1000);
+
+    function checkPrestige() {
+      if (score >= prestigeRequirement) {
+        document.getElementById("prestigeBtn").style.display = "inline-block";
+      }
+    }
+
+    function prestige() {
+      let gained = Math.floor(score / prestigeRequirement);
+      if (gained > 0) {
+        prestigePoints += gained;
+        multiplier = 1 + prestigePoints * 0.5;
+        alert("🏆 You prestiged! Gained " + gained + " Prestige Points.\nYour new multiplier is x" + multiplier);
+      }
+
+      score = 0;
+      clickPower = 1 + prestigeBoosts.clickBoost;
+      autoClick = 0;
+
+      costUpgrade = {
+        1: 50,
+        2: 100,
+        3: 500,
+        4: 1000,
+        5: 2000,
+        6: 10000,
+        7: 20000
+      };
+
+      updateAll();
+      document.getElementById("prestigeBtn").style.display = "none";
+    }
+
+    function buyPrestigeUpgrade(id) {
+      if (id === 1 && prestigePoints >= 5) {
+        prestigePoints -= 5;
+        prestigeBoosts.clickBoost++;
+        clickPower++;
+      } else if (id === 2 && prestigePoints >= 10) {
+        prestigePoints -= 10;
+        prestigeBoosts.autoBoost++;
+      } else if (id === 3 && prestigePoints >= 20 && !prestigeBoosts.cheaper) {
+        prestigePoints -= 20;
+        prestigeBoosts.cheaper = true;
+      } else if (id === 4 && prestigePoints >= 15 && !prestigeBoosts.goldenLonger) {
+        prestigePoints -= 15;
+        prestigeBoosts.goldenLonger = true;
+      }
+      updateAll();
+    }
+
+    // Leaderboard (local only)
+    let leaderboard = JSON.parse(localStorage.getItem("leaderboard")) || [];
+
+    function updateLeaderboard() {
+      leaderboard.push(score);
+      leaderboard = [...new Set(leaderboard)];
+      leaderboard.sort((a, b) => b - a);
+      leaderboard = leaderboard.slice(0, 10);
+      localStorage.setItem("leaderboard", JSON.stringify(leaderboard));
+
+      let list = document.getElementById("leaderboardList");
+      list.innerHTML = "";
+      leaderboard.forEach((val, i) => {
+        let li = document.createElement("li");
+        li.innerText = "#" + (i + 1) + ": " + val + " pts";
+        list.appendChild(li);
+      });
+    }
+
+    updateAll();
+  </script>
+</body>
+</html>
